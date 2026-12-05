@@ -162,6 +162,23 @@ def _encrypt_py(data, key):
     return words_to_bytes(v)
 
 
+def encrypt_raw(buf, key):
+    """加密已 4 字节对齐的缓冲，**不附长度字**（新版传输信封语义）。
+
+    与 `decrypt_raw` 互逆；调用方自行负责明文补零。
+    """
+    if not buf or len(buf) % 4:
+        return None
+    if HAS_C_XXTEA:
+        try:
+            out = _cxxtea.encrypt(buf, norm_key(key), padding=False)
+            if out and len(out) == len(buf):
+                return out
+        except Exception:
+            pass
+    return _encrypt_py(buf, key)
+
+
 def encrypt(data, key):
     """加密（自动补零 + 附长度字），与 `decrypt` 严格互逆。"""
     if not data:

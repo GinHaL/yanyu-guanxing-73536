@@ -9,6 +9,7 @@
 | yanyu-amateur | [yanyu-amateur/yanyu-guanxing](https://github.com/yanyu-amateur/yanyu-guanxing) | 原始存档提取工具、Python 解码结构、存档格式及使用流程 |
 | leonas30200 | [leonas30200/yanyu-guanxing](https://github.com/leonas30200/yanyu-guanxing) | 相关 Python 实现、HAR 解析与适配代码对照 |
 | dte2mdj | [dte2mdj/yanyu-guanxing-web](https://github.com/dte2mdj/yanyu-guanxing-web) | 观星网页版、存档读取和模拟功能实现参考 |
+| cunsesjh | [cunsesjh/yanyu_ios_guanxing](https://github.com/cunsesjh/yanyu_ios_guanxing) | 新版传输信封（无长度字 XXTEA、base64 填充处理）与主动取回 `download3` 的协议重建参考（`yyjh/capture/envelope.py`、`yyjh/capture/fetch.py`）；其中游戏 RSA **公钥**常量源自该仓库对 APK `assets/download-public.der` 的提取 |
 
 本项目可能包含来自上述项目或相关来源的衍生代码与兼容性实现。各代码、图片、字体、网页组件、脚本和其他资料的权利**仍归其各自权利人**；本项目维护者不主张拥有第三方作品的完整原创权利。
 
@@ -20,8 +21,9 @@
 
 - 由 HAR 中的 `acc`、`k` 恢复网络协议 `realKey`；
 - 由 `extra` 恢复动态 8 位 `psw`；
-- 根据平台、`session` 与时间戳推导会话 Token；
+- 根据平台、`session` 与时间戳推导会话 Token（旧版被动路径）；
 - 逐候选渠道后缀验证内层 XXTEA、zlib 与 JSON；
+- 对改用随机传输密钥（RSA `auto`）的新版，提供显式联网的 `fetch` 主动取回：复用本人 HAR 会话、以游戏公钥封装本地随机密钥，仅向游戏官方域名发起一次 `download3`；
 - 将解析结果保存为单角色当前存档并关联本地网页版。
 
 相关技术细节见 [技术说明](doc/README.md) 和 [适配说明](本次更新内容.md)。以上说明仅用于识别代码与功能的技术范围，**不是对所有算法、上游源码或游戏数据的独占权利声明**。

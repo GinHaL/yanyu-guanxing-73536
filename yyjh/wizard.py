@@ -187,6 +187,16 @@ def _import_har(args):
     open_web(row)
 
 
+def _fetch_har(args):
+    from .layer2 import pipeline_fetch
+    raw = input("请输入 HAR 文件路径（将联网向官方服务器取回本人存档，q 取消）：").strip()
+    if raw.lower() in ("q", "quit", "exit") or not raw:
+        return
+    request = argparse.Namespace(input=paths.strip_quotes(raw), outdir=args.outdir, check=False)
+    row = pipeline_fetch(request)
+    open_web(row)
+
+
 def pipeline_start(args):
     if not ui.is_tty() and not os.environ.get("YYJH_WIZARD_TTY"):
         raise ui.UserError("当前不是交互终端，请使用 python run.py capture 文件.har")
@@ -201,6 +211,7 @@ def pipeline_start(args):
             ui.info("（暂无已解析角色）")
         ui.info("")
         ui.info("  [n] 解析 HAR")
+        ui.info("  [f] 主动取回云存档（联网；新版被动解析失败时用）")
         ui.info("  [q] 退出")
         try:
             command = input("请选择（直接回车默认第一个角色）：").strip().lower()
@@ -208,9 +219,9 @@ def pipeline_start(args):
             return 0
         if command in ("q", "quit", "exit"):
             return 0
-        if command == "n":
+        if command in ("n", "f"):
             try:
-                _import_har(args)
+                _import_har(args) if command == "n" else _fetch_har(args)
                 return 0
             except ui.Cancelled:
                 return 0
@@ -222,7 +233,7 @@ def pipeline_start(args):
             return 0 if open_web(roles[0]) else 2
         if command.isdigit() and 1 <= int(command) <= len(roles):
             return 0 if open_web(roles[int(command) - 1]) else 2
-        ui.warn("输入无效，请输入角色编号、n 或 q")
+        ui.warn("输入无效，请输入角色编号、n、f 或 q")
 
 
 def add_parsers(sub):
