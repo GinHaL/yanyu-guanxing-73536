@@ -53,7 +53,7 @@ def test_same_role_overwrites_latest_in_place(tmp_path):
 def test_older_har_cannot_replace_newer(tmp_path):
     latest = report.write_latest(sample(), str(tmp_path))
     before = Path(latest["json"]).read_bytes()
-    with pytest.raises(ValueError, match="较旧"):
+    with pytest.raises(ValueError, match="拒绝回退"):
         report.write_latest(sample(
             captured="2026-10-30T09:00:00+00:00", level=99
         ), str(tmp_path))

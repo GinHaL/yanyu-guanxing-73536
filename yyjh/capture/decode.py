@@ -94,6 +94,22 @@ def _response_json(entry, real_key):
     return None
 
 
+def _request_has_auto(entry, real_key):
+    """请求体是否为 XXTEA(realKey) 封装且含 RSA auto —— 新版随机传输密钥特征。"""
+    body = ((entry.get("request") or {}).get("postData") or {}).get("text") or ""
+    raw = codecs.b64d(body) if body else None
+    if not raw:
+        return False
+    plain = xxtea.decrypt(raw, real_key)
+    if not plain:
+        return False
+    try:
+        obj = json.loads(plain.decode("utf-8"))
+    except (UnicodeError, ValueError):
+        return False
+    return isinstance(obj, dict) and bool(obj.get("auto"))
+
+
 def _recover_psw(response, real_key):
     extra = response.get("extra")
     if not isinstance(extra, str):
@@ -127,6 +143,7 @@ def _try_download(har, entry):
 
     last_reason = "找不到同账号有效的 k 响应头"
     last_size = 0
+    last_real_key = None
     for k_header in _session_keys(har, account, entry):
         try:
             real_key = protocol.derive(account, k_header)["real_key"]
@@ -137,6 +154,7 @@ def _try_download(har, entry):
         if not payload or payload.get("code", 0) not in (0, "0"):
             last_reason = "下载响应不是有效的存档 JSON"
             continue
+        last_real_key = real_key
         psw = _recover_psw(payload, real_key)
         if not psw:
             last_reason = "extra 无法恢复 8 位版本密码段"
@@ -201,6 +219,11 @@ def _try_download(har, entry):
         save.step("内层", "XXTEA、zlib 和 JSON 全部通过")
         return save
 
+    # 旧时间派生路径全部失败且请求体携带 RSA auto：新版随机传输密钥，
+    # 被动 HAR 在数学上不可解，给出可操作的主动取回指引。
+    if last_real_key and _request_has_auto(entry, last_real_key):
+        last_reason = ("该版本使用随机传输密钥（请求体含 RSA auto），被动 HAR 无法解密；"
+                       "请改用主动取回：python run.py fetch 文件.har")
     version_label = request_version.zfill(8) if request_version.isdigit() else request_version
     raise DownloadFormatChanged(version_label, last_reason, size=last_size)
 
